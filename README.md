@@ -1,69 +1,120 @@
-# scaling-octo-tribble
+# EduSched - College Course Scheduler - Qt/C++
 
-A C++ project scaffold for building and experimenting with native components.
+A desktop application, built with Qt 6 (Widgets) and SQLite, for managing
+university department course scheduling. It supports three roles - admin,
+instructor, and student - each with a dedicated view, and includes an
+automatic timetable generator with conflict checking and PDF export.
 
-## Repository
+## Features
 
-- **Owner:** `yeabsraesubalew1-sketch`
-- **Name:** `scaling-octo-tribble`
-- **Primary language:** C++ (99.6%)
-- **Build system:** QMake
+- **Role-based login** - single entry screen with Admin, Instructor, and
+  Student flows (students log in by department/year/section, no password
+  required).
+- **Admin console**
+  - Manage departments, instructors, and courses (add, delete, search, CSV
+    import, sample CSV download).
+  - Manage course-to-instructor assignments per department/year/section.
+  - Generate a full weekly schedule automatically and view it by
+    department/year/section.
+  - Export the full schedule to PDF, or reset the database to seed data.
+- **Instructor view** - personal weekly timetable and workload summary, with
+  PDF export of their own schedule.
+- **Student view** - course list and weekly timetable for their
+  department/year/section, with PDF export.
+- **Automatic scheduler** - backtracking constraint solver that places
+  lecture/lab blocks across a 5-day, 8-period week while respecting
+  instructor availability and weekly hour limits, and reports any
+  unresolved constraints.
+- **SQLite persistence** - the database is created and seeded automatically
+  on first run.
 
-## Project Goals
+## Tech Stack
 
-This repository appears to be set up for C++ development with QMake support. You can use it as a base to:
+- **C++17**
+- **Qt 6** - `core`, `gui`, `widgets`, `sql` modules
+- **SQLite** (via `QSqlDatabase`) for storage
+- Qt's PDF/print pipeline for report export
 
-- Prototype C++ features and modules
-- Build command-line or desktop-native components
-- Experiment with performance-sensitive code
+## Project Structure
 
-## Prerequisites
+```
+scheduler-qt/
+├── main.cpp             # App entry point, DB init, window launch
+├── mainwindow.h/.cpp     # Top-level window, page stack, routing between views
+├── db_manager.h/.cpp     # SQLite schema, CRUD, CSV import, seeding
+├── scheduler.h/.cpp      # Backtracking timetable generation algorithm
+├── loginview.h/.cpp      # Role selection + login form
+├── adminview.h/.cpp      # Admin console (records, relationships, scheduler)
+├── instructorview.h/.cpp # Instructor timetable & workload view
+├── studentview.h/.cpp    # Student timetable & course list view
+├── pdf_exporter.h/.cpp   # PDF report generation for all three roles
+└── scheduler.pro         # qmake project file
+```
 
-Before building, ensure the following are installed:
+## Getting Started
 
-- A modern C++ compiler (GCC, Clang, or MSVC)
-- Qt / QMake tooling
-- `make` (or your platform’s equivalent build tool)
+### Prerequisites
 
-## Build Instructions (QMake)
+- Qt 6 (Widgets + Sql modules) - developed against Qt 6.11 with MinGW 64-bit
+  on Windows, but the code has no platform-specific dependencies.
+- A C++17-capable compiler (MinGW, MSVC, GCC, or Clang).
+- Qt Creator (recommended) or `qmake` + `make`/`mingw32-make` on the command
+  line.
+
+### Build with Qt Creator
+
+1. Open `scheduler.pro` in Qt Creator.
+2. Select a Qt 6 kit with the Widgets and Sql modules enabled.
+3. Build and run (Ctrl+R).
+
+### Build from the command line
 
 ```bash
-# 1) Generate Makefiles
-qmake
-
-# 2) Build
-make
+qmake scheduler.pro
+make          # or mingw32-make on Windows
 ```
 
-On Windows with MSVC, run the equivalent commands from a Developer Command Prompt.
+The resulting binary is named `scheduler` (`scheduler.exe` on Windows).
 
-## Run
+### First Run
 
-After a successful build, run the produced executable from the build output directory.
+On first launch the app creates a local SQLite file
+(`college_scheduler.db`) in the working directory and seeds it with:
 
-## Development Notes
+- Five departments: Software Engineering, Computer Science, Data Science,
+  Information Technology, Information Systems
+- A default admin account:
+  - **Username:** `admin`
+  - **Password:** `admin123`
 
-- Keep source files under clear module folders (e.g., `src/`, `include/`).
-- Prefer small, testable classes and functions.
-- Add unit tests as the codebase grows.
+> Change or remove the default admin credentials before using this in any
+> shared or production environment.
 
-## Suggested Repository Structure
+## Usage
 
-```text
-.
-├── src/
-├── include/
-├── tests/
-├── *.pro
-└── README.md
+1. **Admin** - log in with the default admin credentials to add
+   departments, instructors, and courses (manually or via CSV import),
+   assign courses to instructors, then generate and export the schedule.
+2. **Instructor** - log in with the username/password created by the admin
+   to view a personal timetable, workload, and export a PDF report.
+3. **Student** - select department, year, and section (no password) to view
+   the course list and weekly timetable, and export a PDF.
+
+## CSV Import
+
+The admin console supports importing instructors (and other record types)
+from CSV. A sample template can be downloaded from within the app; the
+expected instructor format is:
+
+```
+name,username,password,maxHoursPerWeek
+Yared Nigusu,yared,yared123,16
 ```
 
-## Contributing
+## Notes
 
-1. Create a branch for your changes.
-2. Keep commits focused and descriptive.
-3. Open a pull request with a clear summary of what changed and why.
-
-## License
-
-Add a license file (for example, `LICENSE`) and update this section with the chosen license.
+- The scheduler uses a backtracking algorithm (`scheduler.cpp`) to place
+  lecture and lab blocks into a 5-day × 8-period grid while avoiding
+  section/instructor double-booking and instructor weekly-hour overruns;
+  unresolved conflicts are reported back to the admin rather than silently
+  dropped.
